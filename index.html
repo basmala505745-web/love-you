@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>I Love You</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,400;1,600&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: #000;
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+
+  .heart-wrapper {
+    animation: heartbeat 3.2s ease-in-out infinite;
+    transform-origin: center center;
+  }
+
+  @keyframes heartbeat {
+    0%   { transform: scale(1);    }
+    30%  { transform: scale(1.06); }
+    55%  { transform: scale(0.97); }
+    75%  { transform: scale(1.03); }
+    100% { transform: scale(1);    }
+  }
+
+  .heart-container {
+    position: relative;
+    width: 440px;
+    height: 440px;
+  }
+
+  .line {
+    position: absolute;
+    font-family: 'Cormorant Garamond', serif;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 17px;
+    letter-spacing: 0.04em;
+    color: #e2c8ff;
+    white-space: nowrap;
+    will-change: opacity, text-shadow;
+  }
+</style>
+</head>
+<body>
+
+<div class="heart-wrapper">
+  <div class="heart-container" id="heart"></div>
+</div>
+
+<script>
+  function heartX(t) { return 16 * Math.pow(Math.sin(t), 3); }
+  function heartY(t) { return -(13 * Math.cos(t) - 5 * Math.cos(2*t) - 2 * Math.cos(3*t) - Math.cos(4*t)); }
+
+  const container = document.getElementById('heart');
+  const W = 440, H = 440;
+  const cx = W / 2, cy = H / 2 + 18;
+  const scale = 11.5;
+
+  const SAMPLES = 4000;
+  const arcPoints = [];
+  let totalArc = 0;
+  for (let i = 0; i <= SAMPLES; i++) {
+    const t = (i / SAMPLES) * 2 * Math.PI;
+    const px = heartX(t) * scale + cx;
+    const py = heartY(t) * scale + cy;
+    if (i > 0) {
+      const dx = px - arcPoints[i-1].x;
+      const dy = py - arcPoints[i-1].y;
+      totalArc += Math.sqrt(dx*dx + dy*dy);
+    }
+    arcPoints.push({ x: px, y: py, arc: totalArc });
+  }
+
+  const totalLines = 38;
+  const step = totalArc / totalLines;
+  const points = [];
+  let si = 0;
+  for (let i = 0; i < totalLines; i++) {
+    const target = i * step;
+    while (si < arcPoints.length - 1 && arcPoints[si].arc < target) si++;
+    points.push({ x: arcPoints[si].x, y: arcPoints[si].y });
+  }
+
+  const lines = points.map((pt) => {
+    const el = document.createElement('div');
+    el.className = 'line';
+    el.textContent = 'I Love You';
+    el.style.left = pt.x + 'px';
+    el.style.top  = pt.y + 'px';
+    el.style.transform = 'translate(-50%, -50%)';
+    container.appendChild(el);
+    return el;
+  });
+
+  const N = lines.length;
+  const STEP_MS = 220;
+
+  function opacityFor(dist) {
+    const d = Math.min(dist, N - dist);
+    if (d === 0) return 1.0;
+    if (d === 1) return 0.62;
+    if (d === 2) return 0.36;
+    if (d === 3) return 0.20;
+    if (d === 4) return 0.13;
+    return 0.07;
+  }
+
+  function shadowFor(op) {
+    if (op > 0.9) return '0 0 8px #fff, 0 0 18px #f0e0ff, 0 0 38px #c084fc, 0 0 65px #a855f7';
+    if (op > 0.5) return '0 0 5px #e2c8ff, 0 0 14px #c084fc80, 0 0 28px #a855f760';
+    if (op > 0.25) return '0 0 4px #a855f760, 0 0 10px #7c3aed40';
+    return '0 0 3px #7c3aed25';
+  }
+
+  lines.forEach(el => {
+    el.style.transition = `opacity ${STEP_MS}ms linear, text-shadow ${STEP_MS}ms linear`;
+    el.style.opacity = 0.07;
+    el.style.textShadow = shadowFor(0.07);
+  });
+
+  let current = 0;
+
+  function tick() {
+    lines.forEach((el, i) => {
+      const dist = (i - current + N) % N;
+      const op = opacityFor(dist);
+      el.style.opacity = op;
+      el.style.textShadow = shadowFor(op);
+    });
+    current = (current + 1) % N;
+  }
+
+  document.fonts.ready.then(() => {
+    setTimeout(() => {
+      tick();
+      setInterval(tick, STEP_MS);
+    }, 300);
+  });
+</script>
+<button id="musicBtn" onclick="toggleMusic()" 
+  style="position:fixed; bottom:24px; right:24px; 
+         background:transparent; border: 1px solid #a855f7; 
+         color:#d8b4fe; padding:10px 20px; border-radius:20px; 
+         cursor:pointer; font-size:13px; z-index:99;
+         font-family:'Cormorant Garamond',serif; font-style:italic;
+         letter-spacing:0.05em; transition: all 0.3s ease">
+  ♪ play
+</button>
+<audio id="audio" loop>
+  <source src="loveyou.mp3" type="audio/mpeg">
+</audio>
+<script>
+  function toggleMusic() {
+    const a = document.getElementById('audio');
+    const b = document.getElementById('musicBtn');
+    if (a.paused) { a.play(); b.textContent = '♪ pause'; }
+    else { a.pause(); b.textContent = '♪ play'; }
+  }
+</script>
+</body>
+</html>
